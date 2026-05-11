@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ArtisticSigma Production ❤️</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Lora', serif; background: #000; overflow: hidden; height: 100vh; width: 100vw; }
+
+  #canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 2; pointer-events: none;
+  }
+
+  /* ── WATERMARK ── */
+  .watermark {
+    position: fixed; bottom: 20px; right: 20px;
+    z-index: 100; font-family: 'Lora', serif;
+    font-size: 0.8rem; letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.3);
+    text-transform: uppercase; pointer-events: none;
+  }
+
+  .ui-layer {
+    position: relative; z-index: 10;
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+  }
+
+  .card {
+    background: rgba(20, 0, 10, 0.85); backdrop-filter: blur(15px);
+    border: 1px solid rgba(255, 62, 108, 0.3); border-radius: 20px;
+    padding: 35px 25px; text-align: center; width: 85%; max-width: 320px;
+  }
+
+  .card h1 { font-family: 'Great Vibes', cursive; font-size: 2.6rem; color: #ff3e6c; margin-bottom: 25px; }
+
+  .btn-yes {
+    width: 100%; padding: 16px; border-radius: 50px; border: none;
+    background: linear-gradient(45deg, #ff3e6c, #ff8fab);
+    color: #fff; font-size: 1.1rem; font-weight: bold; margin-bottom: 15px;
+    box-shadow: 0 4px 15px rgba(255, 62, 108, 0.3);
+  }
+
+  .btn-no {
+    padding: 8px 25px; border-radius: 50px; border: 1px solid #444;
+    background: transparent; color: #777; font-size: 0.9rem;
+  }
+
+  #celebration-text {
+    position: fixed; top: 35%; left: 0; width: 100%;
+    z-index: 15; text-align: center; display: none; pointer-events: none;
+  }
+
+  .thanks { 
+    font-family: 'Great Vibes', cursive; font-size: 3.2rem; 
+    color: #ffd166; text-shadow: 0 0 20px rgba(255, 209, 102, 0.6); 
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="watermark">ArtisticSigma</div>
+<canvas id="canvas"></canvas>
+
+<div class="ui-layer" id="cardWrap">
+  <div class="card">
+    <h1>Will You Be Mine?</h1>
+    <button class="btn-yes" id="yesBtn">Yes, I Will! ❤️</button>
+    <button class="btn-no" id="noBtn">No</button>
+  </div>
+</div>
+
+<div id="celebration-text">
+  <div style="font-size: 1.1rem; color: #fff; letter-spacing: 1px;">My Whole World Just Changed...</div>
+  <div id="bigThanks" class="thanks" style="display:none;">Thank you for being mine! ✨</div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let rockets = [];
+let fwActive = false;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ── NO BUTTON LOGIC ── */
+const noBtn = document.getElementById('noBtn');
+const moveNo = (e) => {
+  e.preventDefault();
+  const x = Math.random() * (window.innerWidth - 100);
+  const y = Math.random() * (window.innerHeight - 50);
+  noBtn.style.position = 'fixed';
+  noBtn.style.left = x + 'px';
+  noBtn.style.top = y + 'px';
+};
+noBtn.addEventListener('touchstart', moveNo);
+noBtn.addEventListener('mouseover', moveNo);
+
+/* ── ENGINE ── */
+class Rocket {
+  constructor(x, ty, color) {
+    this.x = x; this.y = canvas.height;
+    this.ty = ty; this.color = color;
+    this.vy = -14; this.exploded = false;
+  }
+  update() {
+    this.y += this.vy;
+    if (this.y <= this.ty) {
+      this.explode();
+      this.exploded = true;
+    }
+  }
+  draw() {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(this.x, this.y, 2, 12);
+  }
+  explode() {
+    for(let i=0; i<70; i++) {
+      particles.push(new Particle(this.x, this.y, this.color));
+    }
+  }
+}
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x; this.y = y;
+    const angle = Math.random() * Math.PI * 2;
+    const force = Math.random() * 7 + 2;
+    this.vx = Math.cos(angle) * force;
+    this.vy = Math.sin(angle) * force;
+    this.life = 1;
+    this.decay = 0.012 + Math.random() * 0.01;
+    this.color = color;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.vy += 0.12;
+    this.vx *= 0.97;
+    this.life -= this.decay;
+  }
+  draw() {
+    ctx.globalAlpha = this.life;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function launch(x, ty, col) {
+  rockets.push(new Rocket(x, ty, col || `hsl(${Math.random()*360}, 100%, 65%)`));
+}
+
+async function startShow() {
+  while(fwActive) {
+    // 1. LEFT TO RIGHT SWEEP
+    for(let i=1; i<=6; i++) {
+      launch((i/7)*canvas.width, canvas.height*0.35);
+      await new Promise(r => setTimeout(r, 200));
+    }
+    
+    // 2. THE FAN
+    await new Promise(r => setTimeout(r, 1200));
+    for(let i=1; i<=5; i++) launch((i/6)*canvas.width, canvas.height*0.25, '#ff3e6c');
+    
+    // 3. 3x3 SALVO
+    await new Promise(r => setTimeout(r, 1500));
+    const cx = canvas.width/2;
+    launch(cx-60, 250, '#ffd166'); launch(cx, 180, '#ffd166'); launch(cx+60, 250, '#ffd166');
+
+    await new Promise(r => setTimeout(r, 2000));
+  }
+}
+
+function animate() {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  rockets.forEach((r, i) => {
+    r.update(); r.draw();
+    if(r.exploded) rockets.splice(i, 1);
+  });
+
+  particles.forEach((p, i) => {
+    p.update(); p.draw();
+    if(p.life <= 0) particles.splice(i, 1);
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+
+document.getElementById('yesBtn').addEventListener('click', async () => {
+  document.getElementById('cardWrap').style.display = 'none';
+  document.getElementById('celebration-text').style.display = 'block';
+  
+  await new Promise(r => setTimeout(r, 2000));
+  document.getElementById('bigThanks').style.display = 'block';
+  
+  fwActive = true;
+  startShow();
+});
+
+// Added Touch Sparkles for extra "Artistic" feel
+window.addEventListener('touchstart', (e) => {
+  const touch = e.touches[0];
+  for(let i=0; i<8; i++) particles.push(new Particle(touch.clientX, touch.clientY, '#ffd166'));
+});
+</script>
+</body>
+</html>
